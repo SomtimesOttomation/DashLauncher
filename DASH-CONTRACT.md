@@ -77,7 +77,9 @@ last answer seen is used; `"published": true` in `catalog.json` shows a dash reg
 | `ui` | yes | Relative path to the folder served as `https://<id>.ui/`. |
 | `entry` | yes | File inside `ui` to open, normally `index.html`. |
 | `standalone` | yes | Relative path to the dash's own `.bat` entry point. |
-| `dataSources` | no | Third-party sources the dash fetches from, each with `name` and a `terms` URL. Shown on the launcher's About page. |
+| `dataSources` | no | Third-party sources the dash fetches from, each with `name` and a `terms` URL. Shown on the launcher's About page. A dash that reads only the local machine lists that too (for example `Local system (CIM/WMI, event logs)`, no `terms`). |
+| `category` | no | The rail group, for example `Sports`, `Media`, `System`. 1 to 20 characters. Accepted now; used when the rail groups tabs (planned). |
+| `kind` | no | `dashboard` (fetches outside data, like the sports dashes), `library` (the person's own files or servers, like MMLM), `tool` (works on the local machine, like SystemDash) or `app` (a tab that starts an installed program). Accepted now; used later. |
 
 Every relative path must stay inside the dash folder: no `..`, no leading `\` or `/`, no drive letter, no UNC path, and
 the file or folder must exist. A manifest that breaks any rule is listed as broken with the reason, and none of its code
@@ -108,7 +110,7 @@ dash's worker runspace or a child process, as NBADash already does.
 | `Invoke-DashCommand -Message $msg` | The page sends `{id, cmd, args}` | Validate every argument and answer through `Context.Post` with `{id, ok, data}` or `{id, ok:false, error}`. |
 | `Receive-DashEvents` | Every 250 ms while initialized | Return an array of JSON strings, each an `{event, data}` message for the page (worker output, sync and updater progress). Return at most 25 per call. |
 | `Get-DashStatus` | Every 2 seconds while initialized | Return the status hashtable below. No network, no disk scans. |
-| `Stop-DashTraffic` | The person presses the launcher's kill switch | Stop all traffic to the dash's data sources: cancel running syncs and queued data requests, stop live refresh, and pause the worker, visible tab included. Update checks and downloads (GitHub) are not affected. Change no saved settings. Tell the page traffic was stopped; only the person resumes it, from inside the dash. |
+| `Stop-DashTraffic` | The person presses the launcher's kill switch | Stop all the dash's data activity: cancel running syncs, scans or diagnostics runs and queued data requests, stop live refresh and timed re-checks (live performance counters included), and pause the worker, visible tab included. Update checks and downloads (GitHub) are not affected. Change no saved settings. Tell the page traffic was stopped; only the person resumes it, from inside the dash. |
 | `Stop-Dash` | The host is closing | Stop child processes and the worker, release the host lock, within 2 seconds. |
 | `Invoke-DashSync -Scope 'quick'` | Optional. The launcher's master sync runs (built but switched off for now; see below) | Start the dash's own quick sync and return `$true`, or `$false` if one is already running. Progress shows through `Get-DashStatus`. A dash without this function is skipped by the master sync. |
 
@@ -135,14 +137,23 @@ so browser storage (sorts, filters) is the same standalone and in the launcher.
 
 ```powershell
 @{
-    Live            = 2          # items live right now (games in progress); 0 when none
+    Live            = 2          # items live right now (games in progress); 0 when none, and always 0 for library and tool dashes
     Syncing         = $true
     SyncPct         = 40         # 0-100, or $null when unknown
     UpdateAvailable = '0.12.0'   # newer version found by the dash's own updater, or $null
     Error           = $null      # short message when the backend is unhealthy
     Traffic         = @{ Requests = 412; Bytes = 3145728; Errors = 0 }   # the dash's own counter, this session
+    Badge           = @{ Count = 3; Label = 'issues' }                   # optional; see below
 }
 ```
+
+`Syncing` and `SyncPct` are for any long job the person started (a season sync, a library scan, a diagnostics run):
+the rail draws its progress ring from them, whatever the dash's kind.
+
+`Badge` is optional: a count and a short lower-case label (1 to 12 characters) for something the dash wants the person to
+notice, such as `3 new` or `2 issues`; `Count` 0 or a missing `Badge` means none. Launchers up to 0.15.0 ignore it
+safely; when the rail shows it, it takes the place of the `Live` count for that tab. Keys the launcher does not know are
+ignored, like unknown `dash.json` fields.
 
 The launcher shows `Traffic` per dash, exactly as each dash counts it. It adds no total and never changes a dash's
 counting.
@@ -150,7 +161,9 @@ counting.
 ## Kill switch
 
 The launcher has one button that stops all traffic to data sources happening right now: it calls `Stop-DashTraffic`
-on every initialized dash. It is for the sports data sources only; update checks and downloads keep working. There is no matching "start all". After a stop, each dash stays quiet until the person resumes it
+on every initialized dash. It stops the dashes' data activity, whatever the data is: downloads from online sources,
+reads of the person's own servers or files, and timed checks of the local machine (diagnostics runs, live performance
+counters, re-checks). Update checks and downloads keep working. There is no matching "start all". After a stop, each dash stays quiet until the person resumes it
 inside that dash; switching tabs does not resume it.
 
 The same stop is also available from inside every dash, so a person can pause one dash without the launcher (NBADash
@@ -177,6 +190,8 @@ The host builds this before `Initialize-Dash` and keeps it for the dash's lifeti
 | `Relaunch` | string | full command line: the dash's quoted `.bat` path | full command line, arguments included: `"<launcher folder>\Start-DashLauncher.bat" -Open <id>` |
 | `HostPid` | int | its own process id | the launcher's process id |
 | `Theme` | string | `''` (the dash uses its own setting) | `'light'`, `'dark'` or `'system'` |
+| `Glass` | bool | not present | `$true` while the launcher's Glass setting is on (0.16.0 and later; kept current) |
+| `Frost` | double | not present | the Glass frost level, 0 to 1 (0.16.0 and later; kept current) |
 | `LauncherVersion` | string | `''` | the launcher's version |
 | `Debug` | bool | `-Debug` switch | `-Debug` switch |
 
@@ -198,9 +213,15 @@ The host also pushes these to the page. A page that ignores them still works.
 | --- | --- | --- |
 | `host.visible` | `{}` | the tab is shown again after being hidden |
 | `host.hidden` | `{}` | the tab is hidden |
-| `host.theme` | `{ "theme": "dark", "glass": false, "frost": 0.6 }` | the launcher theme or glass setting changes, and once after load in launcher mode |
+| `host.theme` | `{ "theme": "dark", "glass": false, "frost": 0.6 }` | the launcher theme or glass setting changes, and after every page load in launcher mode |
 
 In launcher mode a dash hides its own theme toggle and follows `host.theme`.
+
+**Theme and glass at start-up.** The page's own listener may not be ready when the launcher sends `host.theme` after
+load, so the context carries the same values: `Context.Theme`, and from DashLauncher 0.16.0 `Context.Glass` (bool) and
+`Context.Frost` (0 to 1), kept current while the dash runs. A dash puts them in its `init` reply (`theme`, `glass`,
+`frost`) and applies them at start-up, then follows `host.theme` for changes; it reads both, and treats a missing
+`Glass` member (older launchers, standalone) as off. The Sample dash does this.
 
 `glass` (optional, added in DashLauncher 0.14.0; older launchers leave it out) is `true` while the person has the
 launcher's Glass setting on (Windows 11). The dash's view is then transparent and the desktop shows through, blurred, behind
@@ -253,10 +274,15 @@ These are part of the contract, not suggestions.
 
 1. Nothing contacts a third-party server on its own by default. Fetching happens when the person asks for it.
 2. Automatic refresh, polling and scheduled syncs are opt-in, behind a plain warning and an acknowledgement, with every
-   interval adjustable and clamped.
+   interval adjustable and clamped. For a dash that reads only the local machine (a `tool` dash), light live values
+   shown while its tab is visible (CPU, memory, disk and network counters) may refresh on their own at a gentle,
+   adjustable interval without the warning; heavy work (full diagnostics runs, event-log scans, repeated re-checks)
+   stays something the person starts, or an opt-in. Either way rule 3 and the kill switch apply.
 3. A hidden tab fetches nothing on a timer (`Suspend-DashWorker`).
 4. A new data source's terms are read before the dash uses it, and the source is listed in `dataSources`.
 5. A dash bundles no third-party data. It fetches on the person's own computer and caches locally.
+6. Read-only and no admin: a dash never needs admin rights and never changes the machine it reports on unless the
+   person asks it to, each time. A check that needs admin is shown as unavailable, not elevated.
 
 ## Versioning
 

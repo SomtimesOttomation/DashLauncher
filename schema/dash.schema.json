@@ -95,6 +95,17 @@
         }
       ]
     },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "description": "Optional. The rail group the dash belongs to, e.g. Sports, Media, System. Ignored by launchers that do not group tabs yet."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["dashboard", "library", "tool", "app"],
+      "description": "Optional. dashboard: fetches outside data (the sports dashes); library: the person's own files or servers (MMLM); tool: works on the local machine (SystemDash); app: a tab that starts an installed program. Ignored by launchers that do not use it yet."
+    },
     "dataSources": {
       "type": "array",
       "maxItems": 20,

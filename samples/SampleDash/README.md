@@ -69,6 +69,27 @@ dash's own folder, so updates (the dash's own or DashLauncher's) never wipe them
 9. Check it with `tools\Test-DashContract.ps1 -Path <your folder>` from the DashLauncher repo: 0 problems, and the
    release workflow and updater reported as present.
 
+
+### Not a sports dash? (library and tool dashes)
+
+The Sample is shaped like a sports dash, but its plumbing fits any dash. For a dash about your own files or servers
+(`"kind": "library"`, like MMLM) or the local machine (`"kind": "tool"`, like SystemDash):
+
+- **Strip** the sports pieces: `LEAGUES`/`TEAMS` and the league buckets in `store.js` (keep `want()`, `refresh()`,
+  `notify`/`subscribe`, the update, pause, sync and settings functions), the league bar, team banner, week bar, game
+  cards, standings and team pages (`components.js`, `views/home.js`, `views/week.js`, `views/standings.js`,
+  `views/team.js`), and `$script:Leagues`, `Get-DayGames` and `Get-Standings` in the backend.
+- **Keep** the navigation bar, halt bar, version button and update window, settings overlay, traffic panel, hover cards
+  (`formulas.js`), search (`views/psearch.js`), the failed-request rule and the browser preview.
+- **Keep the sync as your "run"**: `sync.run` / `onSync` and the `#syncbar` strip become the progress of a scan or a
+  diagnostics run. Report it through `Syncing` / `SyncPct` and the rail shows its ring. `Live` stays 0; use the
+  optional `Badge` (`@{ Count = 3; Label = 'issues' }`) for things to notice.
+- **Keys** stay checked in `Resolve-DataKey`; the worker reads local data (CIM/WMI, files, your own server) instead of
+  `Invoke-FakeServer`. Pause and the kill switch stop runs, live counters and timed re-checks too.
+- **No admin, read-only**: a check that needs admin shows as unavailable; nothing changes the machine unless asked.
+- In `dash.json`, set `"category"` and `"kind"`, and list `Local system (...)` in `dataSources`. Skip
+  `tools\DATA-SOURCE-CHECK.md` unless you add an online source.
+
 ## Release zip (drop-in update)
 
 While the dash repos are private, every release also ships as a drop-in update: `<Name>-vX.Y.Z.zip` plus

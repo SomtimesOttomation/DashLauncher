@@ -316,6 +316,8 @@ function Clear-Queue {
 function Get-Snapshot {
     return @{
         mode = [string]$script:Ctx.Mode; version = $script:Version; theme = [string]$script:Ctx.Theme
+        # Glass (DashLauncher 0.14+): older launchers and standalone have no Glass member, so this is $false / 0.6 there
+        glass = [bool]($script:Ctx.PSObject.Properties['Glass'] -and $script:Ctx.Glass); frost = $(if ($script:Ctx.PSObject.Properties['Frost']) { [double]$script:Ctx.Frost } else { 0.6 })
         launcherVersion = [string]$script:Ctx.LauncherVersion
         halted = [bool]$script:Shared.Halted; live = [int]$script:Shared.Live + $script:Pretend.Live
         error = $(if ($script:Pretend.Problem) { 'Pretend problem from the Sample dash.' } else { $script:Shared.LastError })

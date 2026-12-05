@@ -261,6 +261,11 @@ export const updateReady = () => state.update.phase === 'available' || state.upd
 export const inLauncher = () => state.hostMode === 'launcher';
 export function applyTheme() {
   document.documentElement.dataset.theme = (inLauncher() && state.hostTheme) ? state.hostTheme : (state.settings.theme || 'system');
+  // Glass (DashLauncher 0.14+): only in the launcher, removed when off or missing (older launchers). The look itself
+  // goes under :root[data-glass] in app.css (from NBADash once it defines it); --frost (0-1) is the person's slider.
+  const root = document.documentElement;
+  if (inLauncher() && state.hostGlass) { root.dataset.glass = '1'; root.style.setProperty('--frost', String(state.hostFrost ?? 0.6)); }
+  else { delete root.dataset.glass; root.style.removeProperty('--frost'); }
   notify('theme');
 }
 function takeSnapshot(snap) {
@@ -312,10 +317,12 @@ export async function init() {
   state.update.note = info.updateNote || null;
   state.hostMode = info.mode || 'standalone';
   state.hostTheme = info.theme || '';
+  state.hostGlass = !!info.glass; state.hostFrost = info.frost;     // from init: right at start-up
   applyTheme();
 
   // host events (dash contract): launcher theme, tab shown again, kill switch
-  bridge.on('host.theme', (d) => { state.hostTheme = (d && d.theme) || ''; applyTheme(); });
+  // host.theme: after every page load and on every change (theme, glass, frost)
+  bridge.on('host.theme', (d) => { state.hostTheme = (d && d.theme) || ''; state.hostGlass = !!(d && d.glass); state.hostFrost = d && d.frost; applyTheme(); });
   bridge.on('host.visible', () => { if (state.settings.autoRefresh && !state.halted) refresh().catch(() => {}); notify('visible'); });
   bridge.on('host.hidden', () => notify('hidden'));
   bridge.on('traffic', (d) => { state.halted = !!(d && d.stopped); notify('traffic'); });
