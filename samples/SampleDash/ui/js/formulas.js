@@ -17,8 +17,11 @@ const DEFS = {
 
 export const hasFormula = (key) => !!DEFS[key];
 
-// Attributes to mark an element: h('span', { ...calc('drtg', 'team') }, 'DRtg')
-export const calc = (key, scope = 'team') => (DEFS[key] ? { 'data-calc': key, 'data-calc-scope': scope, tabindex: 0, class: 'calc' } : {});
+// Attributes to mark an element: h('span', calc('drtg', 'team'), 'DRtg').
+// calc() sets the element's class to 'calc'. If the element has classes of its own, pass them as the third argument,
+// calc('cpu', 'item', 'chip warn'), so they are kept; spreading { class: 'chip', ...calc(k) } would replace 'chip'
+// (and { ...calc(k), class: 'chip' } would drop 'calc').
+export const calc = (key, scope = 'team', cls = '') => (DEFS[key] ? { 'data-calc': key, 'data-calc-scope': scope, tabindex: 0, class: cls ? `calc ${cls}` : 'calc' } : (cls ? { class: cls } : {}));
 
 let tip = null;
 function show(el) {

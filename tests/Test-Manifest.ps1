@@ -49,6 +49,8 @@ try {
     Check 'good dash version' ($r.Version -eq '1.2.3')
     Check 'good dash backend path is inside' ($r.Paths['backend'].StartsWith([IO.Path]::GetFullPath($good)))
     Check 'unknown fields are ignored' ((Read-DashManifest -Folder (New-TestDash 'Extra' @{ futureField = 'x' })).Ok)
+    $loc = Read-DashManifest -Folder (New-TestDash 'LocalSource' @{ dataSources = @(@{ name = 'Local system (CIM/WMI)' }); category = 'System'; kind = 'tool' })
+    Check 'a local source needs no terms link; category and kind accepted' $loc.Ok $loc.Reason
 
     # --- each broken case: folder name, override, removed fields, version, expected words in the reason
     $cases = @(
@@ -74,6 +76,7 @@ try {
         @{ N = 'BatType';      O = @{ standalone = 'Start.cmd' };    W = 'wrong file type' },
         @{ N = 'BadVersion';   V = 'v1';                             W = 'version' },
         @{ N = 'BadSource';    O = @{ dataSources = @(@{ name = 'X'; terms = 'http://x' }) }; W = 'dataSources' }
+        @{ N = 'NoNameSource'; O = @{ dataSources = @(@{ terms = 'https://x' }) }; W = 'dataSources' }
     )
     foreach ($c in $cases) {
         $o = if ($c.O) { $c.O } else { @{} }

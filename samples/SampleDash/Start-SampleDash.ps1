@@ -9,7 +9,12 @@ param([switch]$Debug)
 
 $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
-$Title = 'Sample Dash'
+# Id and title come from dash.json, so renaming the dash there is enough for the host names, the navigation filter and
+# the messages below (nothing here repeats "sample").
+$manifest = Get-Content -LiteralPath (Join-Path $Root 'dash.json') -Raw | ConvertFrom-Json
+$Id = [string]$manifest.id
+$Title = [string]$manifest.title
+$UiHost = "$Id.ui"; $CacheHost = "$Id.cache"
 
 if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
     $relaunch = @('-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
@@ -60,7 +65,7 @@ $context = [pscustomobject]@{
 Import-Module (Join-Path $Root 'modules\SampleDash.Host.psm1') -Force
 $init = Initialize-Dash -Context $context
 if (-not $init.Ok) {
-    $why = if ($init.Reason -eq 'locked') { 'The Sample dash is already open, in its own window or in DashLauncher.' } else { "The Sample dash could not start: $($init.Reason)" }
+    $why = if ($init.Reason -eq 'locked') { "$Title is already open, in its own window or in DashLauncher." } else { "$Title could not start: $($init.Reason)" }
     [Windows.Forms.MessageBox]::Show($why, $Title, 'OK', 'Information') | Out-Null
     exit 1
 }
@@ -75,13 +80,13 @@ $webView.add_CoreWebView2InitializationCompleted({
         $form.Close(); return
     }
     $core = $webView.CoreWebView2
-    $core.SetVirtualHostNameToFolderMapping('sample.ui', (Join-Path $Root 'ui'), [Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind]::Allow)
-    $core.SetVirtualHostNameToFolderMapping('sample.cache', $init.CacheDir, [Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind]::Allow)
+    $core.SetVirtualHostNameToFolderMapping($UiHost, (Join-Path $Root 'ui'), [Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind]::Allow)
+    $core.SetVirtualHostNameToFolderMapping($CacheHost, $init.CacheDir, [Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind]::Allow)
     $core.Settings.AreDefaultContextMenusEnabled = [bool]$Debug
     $core.Settings.AreDevToolsEnabled = [bool]$Debug
     $core.Settings.IsStatusBarEnabled = $false
     $core.add_NewWindowRequested({ param($s, $a) $a.Handled = $true })
-    $core.Navigate('https://sample.ui/index.html')
+    $core.Navigate("https://$UiHost/index.html")
 })
 $webView.add_WebMessageReceived({
     param($s, $a)
@@ -89,7 +94,7 @@ $webView.add_WebMessageReceived({
     try { $msg = $a.WebMessageAsJson | ConvertFrom-Json } catch { return }
     Invoke-DashCommand -Message $msg
 })
-$webView.add_NavigationStarting({ param($s, $a) if ($a.Uri -notmatch '^https://sample\.(ui|cache)/') { $a.Cancel = $true } })
+$webView.add_NavigationStarting({ param($s, $a) if ($a.Uri -notmatch ('^https://' + [regex]::Escape($Id) + '\.(ui|cache)/')) { $a.Cancel = $true } })
 
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 250

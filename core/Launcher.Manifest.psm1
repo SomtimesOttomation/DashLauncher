@@ -104,10 +104,12 @@ function Read-DashManifest {
             if ($list.Count -gt 20) { $r.Reason = '"dataSources" lists more than 20 sources.'; return $r }
             $out = @()
             foreach ($d in $list) {
-                if ($d -isnot [pscustomobject] -or $d.name -isnot [string] -or $d.name.Length -lt 1 -or $d.name.Length -gt 80 -or $d.terms -isnot [string] -or $d.terms -notmatch '^https://\S+$') {
-                    $r.Reason = 'Each "dataSources" entry needs a name (1 to 80 characters) and an https:// terms link.'; return $r
+                # terms is optional: a local-only source (the machine itself, the person's own server) has none
+                $termsBad = ($null -ne $d.terms) -and ($d.terms -isnot [string] -or $d.terms -notmatch '^https://\S+$')
+                if ($d -isnot [pscustomobject] -or $d.name -isnot [string] -or $d.name.Length -lt 1 -or $d.name.Length -gt 80 -or $termsBad) {
+                    $r.Reason = 'Each "dataSources" entry needs a name (1 to 80 characters); a terms link, when given, must be https://.'; return $r
                 }
-                $out += [pscustomobject]@{ name = $d.name; terms = $d.terms }
+                $out += [pscustomobject]@{ name = $d.name; terms = $(if ($d.terms) { [string]$d.terms } else { '' }) }
             }
             $r.DataSources = $out
         }
