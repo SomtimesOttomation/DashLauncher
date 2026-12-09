@@ -1153,6 +1153,8 @@ function New-DashContext {
         Relaunch        = ('"{0}" -Open {1}' -f (Join-Path $Root 'Start-DashLauncher.bat'), $id)
         HostPid         = $PID
         Theme           = $script:Settings.theme
+        Glass           = (Test-GlassOn)                    # kept current, so a dash's init reply can carry it
+        Frost           = [double]$script:Settings.glassFrost
         LauncherVersion = $Version
         Debug           = [bool]$Debug
     }
@@ -1586,7 +1588,7 @@ function Invoke-LauncherCommand {
             $script:Settings.theme = $th
             Save-Settings
             foreach ($t in $script:Tabs) {
-                if ($t.Ctx) { $t.Ctx.Theme = $th }
+                if ($t.Ctx) { $t.Ctx.Theme = $th; $t.Ctx.Glass = (Test-GlassOn); $t.Ctx.Frost = [double]$script:Settings.glassFrost }
                 if ($t.State -eq 'ready') { Send-Event $t.WebView 'host.theme' (Get-HostTheme) }
             }
             Send-Event $panelView 'theme' (Get-HostTheme)
@@ -1603,6 +1605,7 @@ function Invoke-LauncherCommand {
             Save-Settings
             & $reply 'true'
             if ((Test-GlassOn) -ne $wasOn) { Set-Glass }
+            foreach ($t in $script:Tabs) { if ($t.Ctx) { $t.Ctx.Glass = (Test-GlassOn); $t.Ctx.Frost = [double]$script:Settings.glassFrost } }
             foreach ($t in $script:Tabs) { if ($t.State -eq 'ready') { Send-Event $t.WebView 'host.theme' (Get-HostTheme) } }
             Send-Event $panelView 'theme' (Get-HostTheme)
             Push-RailState
