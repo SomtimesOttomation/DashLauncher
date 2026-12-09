@@ -4,19 +4,22 @@ Changes are grouped by label: Feature, Bug/Fix, Redesign, Housekeeping. Every me
 
 ## Unreleased
 
+## Released
+
+### v0.16.0
+
+**Feature**
+- System (SystemDash) added to the catalog: it shows as a tab you can install.
+- Dashes get the Glass setting at start-up: the context now carries Glass and Frost (kept current), so a dash's init reply can apply them before the first host.theme. The Sample dash does this and sets data-glass and --frost (the glass look itself will come from NBADash).
+
 **Bug/Fix**
 - Sample dash: Start-SampleDash.ps1 takes its id and title from dash.json, so a renamed dash no longer opens a blank window (the navigation filter still said sample.ui) and its messages use the dash's own name.
 - Sample dash: calc() keeps an element's own classes (third argument) instead of replacing them.
 - A dataSources entry no longer needs a terms link (local-only sources have none); a link that is given must still be https://.
 
-**Feature**
-- Dashes get the Glass setting at start-up: the context now carries Glass and Frost (kept current), so a dash's init reply can apply them before the first host.theme. The Sample dash does this and sets data-glass and --frost (the glass look itself will come from NBADash).
-
 **Housekeeping**
 - Contract covers non-sports dashes: optional dash.json "category" and "kind" (now in the schema), optional status Badge, kill switch and fetching rules reworded for local data (runs, live counters, re-checks), read-only and no admin as a rule.
 - Sample README: a "Not a sports dash?" section on what to strip and keep for library and tool dashes.
-
-## Released
 
 ### v0.15.0
 
