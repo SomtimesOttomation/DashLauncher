@@ -4,6 +4,11 @@ Changes are grouped by label: Feature, Bug/Fix, Redesign, Housekeeping. Every me
 
 ## Unreleased
 
+**Bug/Fix**
+- Sample dash: Start-SampleDash.ps1 takes its id and title from dash.json, so a renamed dash no longer opens a blank window (the navigation filter still said sample.ui) and its messages use the dash's own name.
+- Sample dash: calc() keeps an element's own classes (third argument) instead of replacing them.
+- A dataSources entry no longer needs a terms link (local-only sources have none); a link that is given must still be https://.
+
 **Feature**
 - Dashes get the Glass setting at start-up: the context now carries Glass and Frost (kept current), so a dash's init reply can apply them before the first host.theme. The Sample dash does this and sets data-glass and --frost (the glass look itself will come from NBADash).
 

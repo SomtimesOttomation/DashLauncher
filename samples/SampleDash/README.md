@@ -52,7 +52,10 @@ dash's own folder, so updates (the dash's own or DashLauncher's) never wipe them
 3. Rename everywhere, matching case:
    - `SampleDash` to your name (`F1Dash`): `.github\workflows\release.yml` (NBADash's file, with the zip name written out), file names (`Start-`, `Update-`, `.Host.psm1`), data folders, the updater's
      repo (`SomtimesOttomation/F1Dash` in `Update-F1Dash.ps1`) and its required-files list.
-   - `sample` to your id (`f1dash`): `dash.json`, the lock name `Local\DashHost-sample`, host names `sample.ui` / `sample.cache`.
+   - `sample` to your id (`f1dash`): `dash.json`, the lock name `Local\DashHost-sample`, and the `https://sample.cache`
+     entry in `ui\index.html`'s Content-Security-Policy. `Start-SampleDash.ps1` reads its id and title from `dash.json`
+     (host names `<id>.ui` / `<id>.cache`, the navigation filter and its messages), so it needs only the file rename.
+     Afterwards search the folder for `sample` and `Sample` (case-insensitive) to catch anything left.
    - `Sample Dash` to your title in `dash.json` and `index.html`; `SAMPLEDASH_` test hooks to your name.
 4. Before building any feed, check your candidate sources: follow `tools\DATA-SOURCE-CHECK.md` (report outline) and run
    a copy of `tools\Probe-Source.ps1` per source (paced, keys never printed or saved, whitelisted fields only, account
