@@ -1183,7 +1183,12 @@ function Open-Tab {
     param($Tab)
     try {
         if (-not $Tab.Module) {
-            $mods = @(Import-Module -Name $Tab.Info.Paths['backend'] -PassThru -Force -DisableNameChecking -ErrorAction Stop)
+            # -Scope Local: the backend's functions are imported only into this function's scope and vanish when it returns.
+            # Without it they landed beside the launcher's own functions: every dash exports Save-Settings (and more), so
+            # while a dash was loaded the launcher's Save-Settings ran the dash's, and Remove-Module (Close-Tab, module
+            # updates) then deleted the name altogether, crashing on close ("Save-Settings is not recognized"). The
+            # launcher only ever calls a backend through its module object ($Tab.Fn), so nothing else needs the names.
+            $mods = @(Import-Module -Name $Tab.Info.Paths['backend'] -PassThru -Force -DisableNameChecking -Scope Local -ErrorAction Stop)
             $mod = $mods | Where-Object { $_.Path -eq $Tab.Info.Paths['backend'] } | Select-Object -First 1
             if (-not $mod) { $mod = $mods[0] }
             $fns = @{}
