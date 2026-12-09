@@ -33,6 +33,16 @@
       "minVersion": "0.2.0",
       "icon": "ui/img/catalog/fadash.svg",
       "published": true
+    },
+    {
+      "id": "sysdash",
+      "name": "System",
+      "title": "System",
+      "repo": "SomtimesOttomation/SystemDash",
+      "minVersion": "0.1.0",
+      "icon": "ui/img/catalog/sysdash.svg",
+      "category": "System",
+      "kind": "tool"
     }
   ]
 }

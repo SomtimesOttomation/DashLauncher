@@ -4,6 +4,9 @@ Changes are grouped by label: Feature, Bug/Fix, Redesign, Housekeeping. Every me
 
 ## Unreleased
 
+**Feature**
+- System (SystemDash) added to the catalog: it shows as a tab you can install.
+
 ## Released
 
 ### v0.15.0
