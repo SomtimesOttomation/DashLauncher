@@ -4,6 +4,9 @@ Changes are grouped by label: Feature, Bug/Fix, Redesign, Housekeeping. Every me
 
 ## Unreleased
 
+**Bug/Fix**
+- Fixed a crash when DashLauncher closed or restarted after updating several modules ("Save-Settings is not recognized"). A dash's backend functions no longer mix with the launcher's own: before, the launcher could even run a dash's settings code instead of its own while that dash was loaded.
+
 ## Released
 
 ### v0.16.0

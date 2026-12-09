@@ -40,7 +40,7 @@ if (-not @($info.DataSources).Count) { Note 'dash.json lists no dataSources. Fin
 # 2. backend exports
 $required = @('Initialize-Dash', 'Start-DashWorker', 'Suspend-DashWorker', 'Invoke-DashCommand', 'Receive-DashEvents', 'Get-DashStatus', 'Stop-DashTraffic', 'Stop-Dash')
 try {
-    $mods = @(Import-Module -Name $info.Paths['backend'] -PassThru -Force -DisableNameChecking)
+    $mods = @(Import-Module -Name $info.Paths['backend'] -PassThru -Force -DisableNameChecking -Scope Local)
     $mod = $mods | Where-Object { $_.Path -eq $info.Paths['backend'] } | Select-Object -First 1
     if (-not $mod) { $mod = $mods[0] }
 } catch { Fail "backend did not load: $($_.Exception.Message)"; exit 1 }
